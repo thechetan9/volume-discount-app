@@ -1,0 +1,34 @@
+{
+  "payload": {
+    "export": "run",
+    "target": "purchase.product-discount.run",
+    "input": {
+      "cart": {
+        "lines": [
+          {
+            "id": "gid://shopify/CartLine/1",
+            "quantity": 1,
+            "merchandise": {
+              "__typename": "ProductVariant",
+              "id": "gid://shopify/ProductVariant/123",
+              "product": {
+                "id": "gid://shopify/Product/456",
+                "hasAnyTag": true
+              }
+            }
+          }
+        ]
+      },
+      "discountNode": {
+        "metafield": {
+          "value": "{\"quantity\": 2, \"percentage\": 10}"
+        }
+      }
+    },
+    "output": {
+      "discountApplicationStrategy": "FIRST",
+      "discounts": []
+    }
+  }
+}
+

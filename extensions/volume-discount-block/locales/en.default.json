@@ -1,0 +1,11 @@
+{
+  "volume_discount": {
+    "title": "Volume Discount",
+    "description": "Display volume discount offers on product pages",
+    "settings": {
+      "quantity": "Minimum Quantity",
+      "percentage": "Discount Percentage",
+      "message": "Custom Message"
+    }
+  }
+}

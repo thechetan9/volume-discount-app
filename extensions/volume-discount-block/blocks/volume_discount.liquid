@@ -1,0 +1,152 @@
+{% comment %}
+  Volume Discount Block
+  Displays "Buy 2, get X% off" message on product pages
+  Reads configuration from shop metafield volume_discount.rules
+  Only shows for products that are in the configured product list
+{% endcomment %}
+
+{% assign product_to_check = block.settings.product | default: product %}
+{% assign has_volume_discount = false %}
+{% assign discount_percent = 0 %}
+{% assign min_qty = 2 %}
+
+{% comment %} Get the volume discount configuration from shop metafield {% endcomment %}
+{% assign volume_config = shop.metafields.volume_discount.rules.value %}
+
+{% if volume_config %}
+  {% comment %} Check if current product is in the configured products list {% endcomment %}
+  {% assign current_product_gid = 'gid://shopify/Product/' | append: product_to_check.id %}
+
+  {% for product_id in volume_config.products %}
+    {% if product_id == current_product_gid %}
+      {% assign has_volume_discount = true %}
+      {% assign discount_percent = volume_config.percentOff %}
+      {% assign min_qty = volume_config.minQty | default: 2 %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+{% if has_volume_discount and discount_percent > 0 %}
+  <div class="volume-discount-banner" style="
+    background: {{ block.settings.background_color }};
+    color: {{ block.settings.text_color }};
+    padding: {{ block.settings.padding }}px;
+    border-radius: {{ block.settings.border_radius }}px;
+    margin: {{ block.settings.margin }}px 0;
+    text-align: center;
+    font-weight: {{ block.settings.font_weight }};
+    font-size: {{ block.settings.font_size }}px;
+    {% if block.settings.show_border %}
+      border: 2px solid {{ block.settings.border_color }};
+    {% endif %}
+  ">
+    {% if block.settings.show_icon %}
+      <span style="margin-right: 8px;">🏷️</span>
+    {% endif %}
+    <span>
+      Buy <strong>{{ min_qty }}</strong>, get <strong>{{ discount_percent }}%</strong> off!
+    </span>
+  </div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Volume Discount",
+  "target": "section",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product",
+      "autofill": true
+    },
+    {
+      "type": "header",
+      "content": "Appearance"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background Color",
+      "default": "#f0fdf4"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#166534"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_border",
+      "label": "Show Border",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "border_color",
+      "label": "Border Color",
+      "default": "#22c55e"
+    },
+    {
+      "type": "range",
+      "id": "padding",
+      "label": "Padding",
+      "min": 8,
+      "max": 32,
+      "step": 4,
+      "default": 16,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "margin",
+      "label": "Margin",
+      "min": 0,
+      "max": 32,
+      "step": 4,
+      "default": 16,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "label": "Border Radius",
+      "min": 0,
+      "max": 16,
+      "step": 2,
+      "default": 8,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "font_size",
+      "label": "Font Size",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "default": 16,
+      "unit": "px"
+    },
+    {
+      "type": "select",
+      "id": "font_weight",
+      "label": "Font Weight",
+      "options": [
+        { "value": "normal", "label": "Normal" },
+        { "value": "500", "label": "Medium" },
+        { "value": "bold", "label": "Bold" }
+      ],
+      "default": "500"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_icon",
+      "label": "Show Icon",
+      "default": true
+    }
+  ]
+}
+{% endschema %}
+
