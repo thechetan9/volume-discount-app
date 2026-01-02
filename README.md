@@ -61,12 +61,12 @@ Your dev store URL will be: `https://your-name-dev-store.myshopify.com`
 3. Click **Connect** → **Connect your application**
 4. Copy the connection string, it looks like:
    ```
-   mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+   mongodb+srv://<YOUR_USERNAME>:<YOUR_PASSWORD>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
    ```
-5. Replace `<password>` with your actual password
+5. Replace `<YOUR_USERNAME>` and `<YOUR_PASSWORD>` with your actual credentials
 6. Add `/shopify_volume_discount` before the `?` for the database name:
    ```
-   mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/shopify_volume_discount?retryWrites=true&w=majority
+   mongodb+srv://<YOUR_USERNAME>:<YOUR_PASSWORD>@cluster0.xxxxx.mongodb.net/shopify_volume_discount?retryWrites=true&w=majority
    ```
 
 ## Step 4: Project Setup
