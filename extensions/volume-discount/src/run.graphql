@@ -14,8 +14,8 @@ query RunInput {
       }
     }
   }
-  discountNode {
-    metafield(namespace: "$app:volume-discount", key: "function-configuration") {
+  shop {
+    metafield(namespace: "volume_discount", key: "rules") {
       value
     }
   }

@@ -42,15 +42,21 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
           id
           title
           apiType
+          app {
+            handle
+          }
         }
       }
     }
   `);
 
   const functionsData = await functionsResponse.json();
+  // Find our volume-discount function by title or handle
+  // It can be product_discounts (legacy) or discounts (unified API)
   const volumeDiscountFunction = functionsData.data?.shopifyFunctions?.nodes?.find(
-    (fn: { apiType: string; title: string }) =>
-      fn.apiType === "product_discounts" && fn.title.toLowerCase().includes("volume")
+    (fn: { apiType: string; title: string; app?: { handle: string } }) =>
+      (fn.apiType === "product_discounts" || fn.apiType === "discounts") &&
+      (fn.title.toLowerCase().includes("volume") || fn.app?.handle?.includes("volume"))
   );
 
   // Get the shop metafield with volume discount config
@@ -168,7 +174,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
     // Get the shop ID first
     const shopResponse = await admin.graphql(`
-      query {
+      query GetShopId {
         shop {
           id
         }
@@ -177,8 +183,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const shopData = await shopResponse.json();
     const shopId = shopData.data?.shop?.id;
 
-    if (!shopId) {
-      return { error: "Failed to get shop ID" };
+    console.log("Shop ID fetched:", shopId);
+
+    if (!shopId || shopId === "gid://shopify/Shop") {
+      console.error("Invalid shop ID returned:", shopData);
+      return { error: "Failed to get valid shop ID" };
     }
 
     // Save config to shop metafield
@@ -328,6 +337,21 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       );
     }
 
+    // Get the shop ID first
+    const shopResponse = await admin.graphql(`
+      query {
+        shop {
+          id
+        }
+      }
+    `);
+    const shopData = await shopResponse.json();
+    const shopId = shopData.data?.shop?.id;
+
+    if (!shopId) {
+      return { error: "Failed to get shop ID" };
+    }
+
     // Clear the shop metafield
     await admin.graphql(
       `#graphql
@@ -340,7 +364,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         variables: {
           metafields: [
             {
-              ownerId: "gid://shopify/Shop",
+              ownerId: shopId,
               namespace: "volume_discount",
               key: "rules",
               type: "json",

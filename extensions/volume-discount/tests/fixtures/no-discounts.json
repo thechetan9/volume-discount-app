@@ -1,18 +1,17 @@
 {
   "payload": {
     "export": "run",
-    "target": "purchase.product-discount.run",
+    "target": "cart.lines.discounts.generate.run",
     "input": {
       "cart": {
         "lines": []
       },
-      "discountNode": {
+      "shop": {
         "metafield": null
       }
     },
     "output": {
-      "discountApplicationStrategy": "FIRST",
-      "discounts": []
+      "operations": []
     }
   }
 }

@@ -60,11 +60,14 @@ Your dev store URL will be: `https://your-name-dev-store.myshopify.com`
 2. Create a new cluster (free M0 tier is fine)
 3. Click **Connect** → **Connect your application**
 4. Copy the connection string, it looks like:
+
    ```
    mongodb+srv://<YOUR_USERNAME>:<YOUR_PASSWORD>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
    ```
+
 5. Replace `<YOUR_USERNAME>` and `<YOUR_PASSWORD>` with your actual credentials
 6. Add `/shopify_volume_discount` before the `?` for the database name:
+
    ```
    mongodb+srv://<YOUR_USERNAME>:<YOUR_PASSWORD>@cluster0.xxxxx.mongodb.net/shopify_volume_discount?retryWrites=true&w=majority
    ```
@@ -108,6 +111,7 @@ pnpm dev
 ```
 
 The CLI will prompt you to:
+
 1. Log in to your Shopify Partner account
 2. Select or create an app
 3. Select your development store
@@ -130,6 +134,28 @@ Once running, the app will be available at the URL shown in the terminal (usuall
 3. **Save Configuration**: Click "Save Configuration" to persist settings
 4. **Add Theme Block**: In the theme editor, add the "Volume Discount" block to product pages
 5. **Automatic Discounts**: Customers see discounts applied automatically when buying 2+ items
+
+## Configuration Storage
+
+The app stores discount configuration in a **shop metafield**:
+
+| Property | Value |
+|----------|-------|
+| **Namespace** | `volume_discount` |
+| **Key** | `rules` |
+| **Type** | `json` |
+
+**Metafield Structure:**
+
+```json
+{
+  "products": ["gid://shopify/Product/123", "gid://shopify/Product/456"],
+  "minQty": 2,
+  "percentOff": 10
+}
+```
+
+This can be accessed in Liquid as: `{{ shop.metafields.volume_discount.rules.value }}`
 
 ---
 
@@ -168,15 +194,18 @@ The widget automatically shows "Buy 2, get X% off" only for products configured 
 ## Troubleshooting
 
 ### MongoDB Connection Error
+
 - Ensure MongoDB is running: `mongosh` should connect
 - Check your `MONGODB_URI` in `.env`
 - For Atlas: ensure your IP is whitelisted in Network Access
 
 ### App Not Installing
+
 - Make sure you're logged into Shopify CLI: `pnpm shopify auth logout` then `pnpm dev`
 - Clear browser cookies for the dev store
 
 ### Discount Not Applying
+
 - Ensure you've saved the configuration in the app
 - Check that products are selected
 - Verify the discount function is deployed: `pnpm deploy`

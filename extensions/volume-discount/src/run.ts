@@ -1,39 +1,36 @@
 import type {
   RunInput,
-  FunctionRunResult,
-  CartLine,
-  Discount,
-  Target,
+  CartLinesDiscountsGenerateRunResult,
 } from "../generated/api";
-import { DiscountApplicationStrategy } from "../generated/api";
-
-const EMPTY_DISCOUNT: FunctionRunResult = {
-  discountApplicationStrategy: DiscountApplicationStrategy.First,
-  discounts: [],
-};
+import { ProductDiscountSelectionStrategy } from "../generated/api";
 
 /**
- * Configuration stored in metafield
- * Now includes productIds array from the admin UI
+ * Configuration stored in shop metafield (volume_discount.rules)
+ * Matches the format saved by the admin UI
  */
 interface Configuration {
-  quantity: number;
-  percentage: number;
-  productIds?: string[]; // Product GIDs selected in admin UI
+  products: string[];    // Product GIDs selected in admin UI
+  minQty: number;        // Minimum quantity (default: 2)
+  percentOff: number;    // Discount percentage (1-80)
 }
+
+const EMPTY_RESULT: CartLinesDiscountsGenerateRunResult = {
+  operations: [],
+};
 
 /**
  * Volume Discount Function
  * Applies a percentage discount when customer buys X or more of eligible products
  *
+ * Uses the unified Discount Function API with operations/productDiscountsAdd
  * Products are eligible if their ID is in the configured productIds list
  */
-export function run(input: RunInput): FunctionRunResult {
-  // Parse configuration from metafield
-  const configValue = input?.discountNode?.metafield?.value;
+export function run(input: RunInput): CartLinesDiscountsGenerateRunResult {
+  // Parse configuration from shop metafield (volume_discount.rules)
+  const configValue = input?.shop?.metafield?.value;
 
   if (!configValue) {
-    return EMPTY_DISCOUNT;
+    return EMPTY_RESULT;
   }
 
   let configuration: Configuration;
@@ -41,63 +38,65 @@ export function run(input: RunInput): FunctionRunResult {
     configuration = JSON.parse(configValue);
   } catch {
     console.error("Failed to parse configuration");
-    return EMPTY_DISCOUNT;
+    return EMPTY_RESULT;
   }
 
-  const { quantity: minQuantity, percentage, productIds } = configuration;
+  const { products, minQty, percentOff } = configuration;
 
   // Validate configuration
-  if (!minQuantity || minQuantity < 1 || !percentage || percentage <= 0 || percentage > 100) {
+  if (!minQty || minQty < 1 || !percentOff || percentOff <= 0 || percentOff > 100) {
     console.error("Invalid configuration:", configuration);
-    return EMPTY_DISCOUNT;
+    return EMPTY_RESULT;
   }
 
-  // If no product IDs configured, no discount applies
-  if (!productIds || productIds.length === 0) {
-    return EMPTY_DISCOUNT;
+  // If no products configured, no discount applies
+  if (!products || products.length === 0) {
+    return EMPTY_RESULT;
   }
 
   // Create a Set of product IDs for fast lookup
-  const eligibleProductIds = new Set(productIds);
+  const eligibleProductIds = new Set(products);
 
-  // Find cart lines with products that are in the configured list
-  const eligibleLines = input.cart.lines.filter((line): line is CartLine & {
-    merchandise: { __typename: "ProductVariant"; product: { id: string } }
-  } => {
+  // Find cart lines with products that are in the configured list and meet quantity threshold
+  const qualifyingTargets: Array<{ cartLine: { id: string } }> = [];
+
+  for (const line of input.cart.lines) {
     if (line.merchandise.__typename !== "ProductVariant") {
-      return false;
+      continue;
     }
     const productId = line.merchandise.product.id;
-    return eligibleProductIds.has(productId);
-  });
-
-  // Check if any eligible line meets the quantity threshold
-  const qualifyingLines = eligibleLines.filter(line => line.quantity >= minQuantity);
-
-  if (qualifyingLines.length === 0) {
-    return EMPTY_DISCOUNT;
+    if (eligibleProductIds.has(productId) && line.quantity >= minQty) {
+      qualifyingTargets.push({
+        cartLine: {
+          id: line.id,
+        },
+      });
+    }
   }
 
-  // Create discount targets for qualifying lines
-  const targets: Target[] = qualifyingLines.map((line) => ({
-    cartLine: {
-      id: line.id,
-    },
-  }));
+  if (qualifyingTargets.length === 0) {
+    return EMPTY_RESULT;
+  }
 
-  // Return the discount
-  const discount: Discount = {
-    message: `Buy ${minQuantity}+, get ${percentage}% off`,
-    targets,
-    value: {
-      percentage: {
-        value: percentage.toString(),
-      },
-    },
-  };
-
+  // Return the discount using the unified API format
   return {
-    discountApplicationStrategy: DiscountApplicationStrategy.First,
-    discounts: [discount],
+    operations: [
+      {
+        productDiscountsAdd: {
+          candidates: [
+            {
+              message: `Buy ${minQty}+, get ${percentOff}% off`,
+              targets: qualifyingTargets,
+              value: {
+                percentage: {
+                  value: percentOff.toString(),
+                },
+              },
+            },
+          ],
+          selectionStrategy: ProductDiscountSelectionStrategy.First,
+        },
+      },
+    ],
   };
 }

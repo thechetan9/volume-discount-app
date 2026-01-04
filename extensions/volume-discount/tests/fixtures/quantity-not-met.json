@@ -1,7 +1,7 @@
 {
   "payload": {
     "export": "run",
-    "target": "purchase.product-discount.run",
+    "target": "cart.lines.discounts.generate.run",
     "input": {
       "cart": {
         "lines": [
@@ -12,22 +12,20 @@
               "__typename": "ProductVariant",
               "id": "gid://shopify/ProductVariant/123",
               "product": {
-                "id": "gid://shopify/Product/456",
-                "hasAnyTag": true
+                "id": "gid://shopify/Product/456"
               }
             }
           }
         ]
       },
-      "discountNode": {
+      "shop": {
         "metafield": {
-          "value": "{\"quantity\": 2, \"percentage\": 10}"
+          "value": "{\"products\": [\"gid://shopify/Product/456\"], \"minQty\": 2, \"percentOff\": 10}"
         }
       }
     },
     "output": {
-      "discountApplicationStrategy": "FIRST",
-      "discounts": []
+      "operations": []
     }
   }
 }
