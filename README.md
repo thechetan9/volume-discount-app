@@ -11,6 +11,59 @@ A Shopify app that enables merchants to create "Buy 2, get X% off" volume discou
 
 ---
 
+## Screenshots
+
+### Admin Configuration Panel
+
+Configure discount percentage and select products directly from the Shopify Admin.
+
+![Admin Configuration](docs/admin-config.png)
+
+### Storefront Widget
+
+Customers see the volume discount offer on product pages.
+
+![Storefront Widget](docs/storefront-widget.png)
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph Shopify["☁️ Shopify Platform"]
+        Admin["🏪 Shopify Admin"]
+        Storefront["🛒 Storefront"]
+        Checkout["💳 Checkout"]
+        Metafield[("📦 Shop Metafield<br/>volume_discount.rules")]
+    end
+
+    subgraph App["📱 Volume Discount App"]
+        ReactRouter["⚛️ React Router<br/>(Admin UI)"]
+        MongoDB[("🍃 MongoDB<br/>Session Storage")]
+        Function["⚡ Shopify Function<br/>(Discount Logic)"]
+        ThemeBlock["🎨 Theme Block<br/>(PDP Widget)"]
+    end
+
+    Admin -->|"OAuth + Config"| ReactRouter
+    ReactRouter -->|"Store Sessions"| MongoDB
+    ReactRouter -->|"Save Config"| Metafield
+
+    Storefront -->|"Read Config"| Metafield
+    ThemeBlock -->|"Display Offer"| Storefront
+
+    Checkout -->|"Apply Discount"| Function
+    Function -->|"Read Rules"| Metafield
+```
+
+### Data Flow
+
+1. **Configuration**: Merchant configures discounts in Admin UI → saved to Shop Metafield
+2. **Storefront Display**: Theme Block reads metafield → shows discount widget on PDP
+3. **Checkout**: Shopify Function reads metafield → applies automatic discount
+
+---
+
 ## Prerequisites
 
 Before you begin, ensure you have:
